@@ -32,6 +32,17 @@ const cartItems = document.getElementById("cart-items");
 const cartTotals = document.getElementById("cart-total");
 const cartCount = document.getElementById("cart-count");
 
+function saveCart() {
+    localStorage.setItem("shoppingCart", JSON.stringify(cart));
+}
+
+function loadCart() {
+    const savedCart = localStorage.getItem("shoppingCart");
+
+    if (savedCart) {
+        cart = JSON.parse(savedCart);
+    }
+}
 
 // 3. CART RENDERING FUNCTION
 function renderCart() {
@@ -41,34 +52,79 @@ function renderCart() {
         const cartItem = document.createElement("div");
 
         const itemName = document.createElement("span");
-        itemName.textContent = item.name;
+        itemName.textContent = `${item.name} * ${item.quantity}`;
         cartItem.appendChild(itemName);
 
         const removeButton = document.createElement("button");
         removeButton.textContent = "Remove";
 
         removeButton.addEventListener("click", function() {
-            cart.splice(index, 1);
+            cart.splice(index, 1);   
+            saveCart();
             renderCart();
         });
 
+        const plusButton = document.createElement("button");
+        plusButton.textContent = "+";
+
+        plusButton.addEventListener("click", function() {
+            cart[index].quantity += 1;
+        
+            saveCart();
+            renderCart();
+        });
+
+        const minusButton = document.createElement("button");
+        minusButton.textContent = "-";
+        minusButton.addEventListener("click", function() {
+            cart[index].quantity -= 1;
+                if (cart[index].quantity <= 0) {
+                cart.splice(index, 1);
+                }   
+            saveCart();
+            renderCart();
+        });
+
+        cartItem.appendChild(plusButton);
+        cartItem.appendChild(minusButton);
         cartItem.appendChild(removeButton);
         cartItems.appendChild(cartItem);
     });
 
     // UPDATE CART COUNT
-    cartCount.textContent = `Cart: ${cart.length} items`;
+    const totalItems = cart.reduce(function(total, item) {
+        return total + item.quantity;
+    }, 0);
+
+    cartCount.textContent = `Cart: ${totalItems} items`;;
 
     // CALCULATE AND UPDATE CART TOTAL
     let cartTotal = 0;
 
     cart.forEach(function(item) {
-        cartTotal += item.price;
+        cartTotal += item.price * item.quantity;
     });
 
     cartTotals.textContent = `Total: $${cartTotal.toFixed(2)}`;
 }
 
+
+function addToCart(product) {
+    const existingProduct = cart.find(function(item) {
+        return item.id === product.id;
+    });
+
+    if (existingProduct) {
+        existingProduct.quantity += 1;
+    } else {
+        cart.push({
+            ...product,
+            quantity: 1
+        });
+    }
+    saveCart();
+    renderCart();
+}
 
 // 4. DISPLAY PRODUCT CARDS
 products.forEach(function(product) {
@@ -92,15 +148,19 @@ products.forEach(function(product) {
     button.textContent = "Add to Cart";
     productCard.appendChild(button);
 
+    
+
     // ADD PRODUCT TO CART
     button.addEventListener("click", function() {
-        cart.push(product);
-        renderCart();
+        addToCart(product);
     });
 
     productList.appendChild(productCard);
 });
 
 
-// 5. INITIALISE CART DISPLAY
+// LOAD SAVED CART
+loadCart();
+
+// INITIALISE CART DISPLAY
 renderCart();
